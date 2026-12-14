@@ -1,0 +1,58 @@
+# Common and context-specific passwords (compared case-insensitively after NFC).
+# Only entries of 15+ characters matter, since shorter ones already fail the length rule.
+password password
+passwordpassword
+password1234567
+password12345678
+123456789012345
+1234567890123456
+12345678901234567890
+111111111111111
+000000000000000
+aaaaaaaaaaaaaaa
+qwertyuiopasdfg
+qwertyuiopasdfgh
+qwertyuiop123456
+qwertyuiopasdfghjkl
+1qaz2wsx3edc4rfv
+iloveyouiloveyou
+letmeinletmein1
+letmeinletmeinletmein
+correcthorsebatterystaple
+correct horse battery staple
+trustno1trustno1
+welcome12345678
+welcomewelcome1
+adminadminadmin
+administrator123
+changemechangeme
+changeme12345678
+abcdefghijklmno
+abcdefghijklmnop
+abc123abc123abc
+monkeymonkeymonkey
+dragondragondragon
+football12345678
+baseball12345678
+superman12345678
+starwarsstarwars
+sunshinesunshine
+princessprincess
+passw0rdpassw0rd
+p@ssw0rdp@ssw0rd
+p@ssword12345678
+lambdastudio2026
+lambda-studio-2026
+lambdastudiopassword
+lambda studio password
+cs413password123
+cs413cs413cs413
+cs413-2026-fall
+bostonuniversity
+boston university
+bostonuniversity1
+terriersterriers
+mypasswordisstrong
+thisismypassword
+thisisapassword
+ilovemypassword

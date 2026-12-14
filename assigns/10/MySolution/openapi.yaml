@@ -1,0 +1,1001 @@
+# OpenAPI 3.1 description of the Assign10 REST API (see API.md for prose and examples).
+openapi: 3.1.0
+info:
+  title: LAMBDA-studio authenticated library API
+  version: '1.0'
+  description: 'Assign10. Same-origin cookie sessions + synchronizer CSRF tokens; durable SQLite storage. See API.md.
+    LAMBDA3 JSON-RPC: Assig07/RPC.md.'
+servers:
+- url: http://127.0.0.1:8001
+  description: loopback development (HTTP allowed only on loopback)
+security: &id004
+- sessionCookie: []
+paths:
+  /api/v1/health:
+    get:
+      summary: Health
+      security: []
+      responses:
+        '200':
+          description: ok
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+  /api/v1/auth/csrf:
+    get:
+      summary: CSRF bootstrap (public)
+      security: []
+      description: 'Without a session: sets HttpOnly studio_csrf context cookie and returns an anonymous token.
+        With a valid session: returns a fresh session-bound token.'
+      responses:
+        '200':
+          description: token
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - csrf_token
+                - authenticated
+                properties:
+                  csrf_token:
+                    type: string
+                  authenticated:
+                    type: boolean
+  /api/v1/auth/register:
+    post:
+      summary: Register (pre-auth, CSRF + Origin required)
+      security: []
+      parameters:
+      - &id002
+        $ref: '#/components/parameters/CsrfToken'
+      - &id003
+        $ref: '#/components/parameters/Origin'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Credentials'
+      responses:
+        '202':
+          description: Generic acknowledgement (same for new and existing usernames)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Accepted'
+        '400':
+          description: Invalid username or password policy
+          content:
+            application/json:
+              schema: &id001
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: CSRF/Origin
+          content:
+            application/json:
+              schema: *id001
+        '429':
+          description: Rate limited
+          content:
+            application/json:
+              schema: *id001
+  /api/v1/auth/login:
+    post:
+      summary: Sign in (pre-auth, CSRF + Origin required)
+      security: []
+      parameters:
+      - *id002
+      - *id003
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Credentials'
+      responses:
+        '200':
+          description: Signed in; Set-Cookie studio_session (HttpOnly; SameSite=Lax; Path=/)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResult'
+        '401':
+          description: Generic invalid_credentials
+          content:
+            application/json:
+              schema: *id001
+        '403':
+          description: CSRF/Origin
+          content:
+            application/json:
+              schema: *id001
+        '429':
+          description: Rate limited
+          content:
+            application/json:
+              schema: *id001
+  /api/v1/auth/logout:
+    post:
+      summary: Sign out (revokes session)
+      security: *id004
+      parameters:
+      - *id002
+      - *id003
+      responses:
+        '401': &id005
+          description: Missing/invalid/expired/revoked session
+          content:
+            application/json:
+              schema: *id001
+        '403': &id006
+          description: CSRF or Origin check failed
+          content:
+            application/json:
+              schema: *id001
+        '500': &id007
+          description: Internal error
+          content:
+            application/json:
+              schema: *id001
+        '200':
+          description: signed out
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    const: signed_out
+  /api/v1/auth/me:
+    get:
+      summary: Current user (public fields only)
+      security: *id004
+      responses:
+        '200':
+          description: user
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user:
+                    $ref: '#/components/schemas/User'
+        '401':
+          description: No valid session
+          content:
+            application/json:
+              schema: *id001
+  /api/v1/auth/password:
+    put:
+      summary: Change password; revokes all sessions, rotates current
+      security: *id004
+      parameters:
+      - *id002
+      - *id003
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordChange'
+      responses:
+        '401': *id005
+        '403': *id006
+        '500': *id007
+        '200':
+          description: changed; new session cookie set
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    const: password_changed
+                  csrf_token:
+                    type: string
+        '400':
+          description: Policy
+          content:
+            application/json:
+              schema: *id001
+        '429':
+          description: Rate limited
+          content:
+            application/json:
+              schema: *id001
+  /api/v1/programs:
+    post:
+      summary: Create program
+      security: *id004
+      parameters:
+      - *id002
+      - *id003
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProgramInput'
+      responses:
+        '401': *id005
+        '403': *id006
+        '500': *id007
+        '201':
+          description: created
+          content:
+            application/json:
+              schema: &id008
+                type: object
+                required:
+                - program
+                properties:
+                  program:
+                    $ref: '#/components/schemas/Program'
+          headers: &id009
+            ETag:
+              schema:
+                type: string
+              description: Strong entity tag, quoted revision e.g. "3"
+        '400':
+          description: invalid
+          content:
+            application/json:
+              schema: *id001
+        '409':
+          description: duplicate_name / capacity_limit (per account)
+          content:
+            application/json:
+              schema: *id001
+        '415':
+          description: media type
+          content:
+            application/json:
+              schema: *id001
+    get:
+      summary: List own programs (snapshot pagination)
+      security: *id004
+      parameters: &id011
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 50
+      - name: cursor
+        in: query
+        schema:
+          type: string
+          maxLength: 512
+        description: Opaque, bound to the account that created it; process-local, 10 min idle lifetime
+      responses:
+        '200':
+          description: page
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                - next_cursor
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Program'
+                  next_cursor:
+                    type:
+                    - string
+                    - 'null'
+        '400':
+          description: bad limit/cursor, incl. another account's cursor
+          content:
+            application/json:
+              schema: *id001
+        '401':
+          description: No session
+          content:
+            application/json:
+              schema: *id001
+  /api/v1/programs/{id}:
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    get:
+      summary: Get own program
+      security: *id004
+      responses:
+        '200':
+          description: ok
+          content:
+            application/json:
+              schema: *id008
+          headers: *id009
+        '401':
+          description: No session
+          content:
+            application/json:
+              schema: *id001
+        '404':
+          description: Unknown or another account's
+          content:
+            application/json:
+              schema: *id001
+    put:
+      summary: Update program
+      security: *id004
+      parameters:
+      - *id002
+      - *id003
+      - &id010
+        $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProgramInput'
+      responses:
+        '401': *id005
+        '403': *id006
+        '500': *id007
+        '200':
+          description: updated
+          content:
+            application/json:
+              schema: *id008
+          headers: *id009
+        '400':
+          description: invalid
+          content:
+            application/json:
+              schema: *id001
+        '404':
+          description: not found
+          content:
+            application/json:
+              schema: *id001
+        '409':
+          description: revision_conflict / duplicate_name
+          content:
+            application/json:
+              schema: *id001
+        '428':
+          description: If-Match missing
+          content:
+            application/json:
+              schema: *id001
+    delete:
+      summary: Delete program
+      security: *id004
+      parameters:
+      - *id002
+      - *id003
+      - *id010
+      responses:
+        '401': *id005
+        '403': *id006
+        '500': *id007
+        '204':
+          description: deleted
+        '404':
+          description: not found
+          content:
+            application/json:
+              schema: *id001
+        '409':
+          description: revision_conflict
+          content:
+            application/json:
+              schema: *id001
+        '428':
+          description: If-Match missing
+          content:
+            application/json:
+              schema: *id001
+  /api/v1/collections:
+    post:
+      summary: Create collection
+      security: *id004
+      parameters:
+      - *id002
+      - *id003
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CollectionInput'
+      responses:
+        '401': *id005
+        '403': *id006
+        '500': *id007
+        '201':
+          description: created
+          content:
+            application/json:
+              schema: &id012
+                type: object
+                required:
+                - collection
+                properties:
+                  collection:
+                    $ref: '#/components/schemas/Collection'
+          headers: *id009
+        '400':
+          description: invalid
+          content:
+            application/json:
+              schema: *id001
+        '409':
+          description: duplicate_name / capacity_limit (per account)
+          content:
+            application/json:
+              schema: *id001
+        '415':
+          description: media type
+          content:
+            application/json:
+              schema: *id001
+    get:
+      summary: List own collections (snapshot pagination)
+      security: *id004
+      parameters: *id011
+      responses:
+        '200':
+          description: page
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                - next_cursor
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Collection'
+                  next_cursor:
+                    type:
+                    - string
+                    - 'null'
+        '400':
+          description: bad limit/cursor, incl. another account's cursor
+          content:
+            application/json:
+              schema: *id001
+        '401':
+          description: No session
+          content:
+            application/json:
+              schema: *id001
+  /api/v1/collections/{id}:
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    get:
+      summary: Get own collection
+      security: *id004
+      responses:
+        '200':
+          description: ok
+          content:
+            application/json:
+              schema: *id012
+          headers: *id009
+        '401':
+          description: No session
+          content:
+            application/json:
+              schema: *id001
+        '404':
+          description: Unknown or another account's
+          content:
+            application/json:
+              schema: *id001
+    put:
+      summary: Update collection (metadata only)
+      security: *id004
+      parameters:
+      - *id002
+      - *id003
+      - *id010
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CollectionInput'
+      responses:
+        '401': *id005
+        '403': *id006
+        '500': *id007
+        '200':
+          description: updated
+          content:
+            application/json:
+              schema: *id012
+          headers: *id009
+        '400':
+          description: invalid
+          content:
+            application/json:
+              schema: *id001
+        '404':
+          description: not found
+          content:
+            application/json:
+              schema: *id001
+        '409':
+          description: revision_conflict / duplicate_name
+          content:
+            application/json:
+              schema: *id001
+        '428':
+          description: If-Match missing
+          content:
+            application/json:
+              schema: *id001
+    delete:
+      summary: Delete collection
+      security: *id004
+      parameters:
+      - *id002
+      - *id003
+      - *id010
+      responses:
+        '401': *id005
+        '403': *id006
+        '500': *id007
+        '204':
+          description: deleted
+        '404':
+          description: not found
+          content:
+            application/json:
+              schema: *id001
+        '409':
+          description: revision_conflict
+          content:
+            application/json:
+              schema: *id001
+        '428':
+          description: If-Match missing
+          content:
+            application/json:
+              schema: *id001
+  /api/v1/collections/{id}/cases:
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    post:
+      summary: Append case (collection If-Match)
+      security: *id004
+      parameters:
+      - *id002
+      - *id003
+      - *id010
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CaseInput'
+      responses:
+        '401': *id005
+        '403': *id006
+        '500': *id007
+        '201':
+          description: collection
+          content:
+            application/json:
+              schema: &id013
+                type: object
+                required:
+                - collection
+                properties:
+                  collection:
+                    $ref: '#/components/schemas/Collection'
+          headers: *id009
+        '400':
+          description: invalid
+          content:
+            application/json:
+              schema: *id001
+        '404':
+          description: not found
+          content:
+            application/json:
+              schema: *id001
+        '409':
+          description: conflict/duplicate/capacity
+          content:
+            application/json:
+              schema: *id001
+        '428':
+          description: If-Match missing
+          content:
+            application/json:
+              schema: *id001
+  /api/v1/collections/{id}/cases/{case_id}:
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    - name: case_id
+      in: path
+      required: true
+      schema:
+        type: string
+    put:
+      summary: Update case in place
+      security: *id004
+      parameters:
+      - *id002
+      - *id003
+      - *id010
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CaseInput'
+      responses:
+        '401': *id005
+        '403': *id006
+        '500': *id007
+        '200':
+          description: collection
+          content:
+            application/json:
+              schema: *id013
+          headers: *id009
+        '404':
+          description: not found
+          content:
+            application/json:
+              schema: *id001
+        '409':
+          description: conflict
+          content:
+            application/json:
+              schema: *id001
+        '428':
+          description: If-Match missing
+          content:
+            application/json:
+              schema: *id001
+    delete:
+      summary: Delete case
+      security: *id004
+      parameters:
+      - *id002
+      - *id003
+      - *id010
+      responses:
+        '401': *id005
+        '403': *id006
+        '500': *id007
+        '200':
+          description: collection
+          content:
+            application/json:
+              schema: *id013
+          headers: *id009
+        '404':
+          description: not found
+          content:
+            application/json:
+              schema: *id001
+        '409':
+          description: conflict
+          content:
+            application/json:
+              schema: *id001
+        '428':
+          description: If-Match missing
+          content:
+            application/json:
+              schema: *id001
+  /rpc:
+    post:
+      summary: Separate Assign07 LAMBDA3 JSON-RPC service (public, no database access)
+      security: []
+      description: See Assig07/RPC.md for methods (lambda.typecheck, lambda.interpret, lambda.compile), schemas,
+        limits (20,000-char source, 5 s interpret deadline) and examples.
+      externalDocs:
+        url: Assig07/RPC.md
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: JSON-RPC response object
+        '204':
+          description: notification
+        '415':
+          description: not JSON
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: studio_session
+      description: HttpOnly; SameSite=Lax; Path=/. Named __Host-studio_session with Secure on HTTPS.
+  parameters:
+    CsrfToken:
+      name: X-CSRF-Token
+      in: header
+      required: true
+      schema:
+        type: string
+      description: Token from GET /auth/csrf, login, or password change. Required on every unsafe method.
+    Origin:
+      name: Origin
+      in: header
+      required: true
+      schema:
+        type: string
+      description: Must equal STUDIO_ORIGIN exactly (default http://127.0.0.1:8001).
+    IfMatch:
+      name: If-Match
+      in: header
+      required: true
+      schema:
+        type: string
+        pattern: ^"[1-9][0-9]*"$
+  schemas:
+    Error:
+      type: object
+      required:
+      - error
+      properties:
+        error:
+          type: object
+          required:
+          - code
+          - message
+          properties:
+            code:
+              type: string
+              enum:
+              - invalid_request
+              - authentication_required
+              - invalid_credentials
+              - csrf_failed
+              - record_not_found
+              - method_not_allowed
+              - duplicate_name
+              - revision_conflict
+              - capacity_limit
+              - precondition_required
+              - unsupported_media_type
+              - rate_limited
+              - internal_error
+            message:
+              type: string
+            current_revision:
+              type: integer
+            field:
+              type: string
+            parameter:
+              type: string
+            retry_after:
+              type: integer
+    Health:
+      type: object
+      properties:
+        status:
+          const: ok
+        version:
+          const: '1.0'
+    Credentials:
+      type: object
+      additionalProperties: false
+      required:
+      - username
+      - password
+      properties:
+        username:
+          type: string
+          pattern: ^\s*[A-Za-z0-9][A-Za-z0-9_-]{2,31}\s*$
+        password:
+          type: string
+          minLength: 15
+          maxLength: 256
+          description: Unicode code points after NFC; blocklisted values rejected
+    PasswordChange:
+      type: object
+      additionalProperties: false
+      required:
+      - current_password
+      - new_password
+      properties:
+        current_password:
+          type: string
+        new_password:
+          type: string
+          minLength: 15
+          maxLength: 256
+    Accepted:
+      type: object
+      properties:
+        status:
+          const: accepted
+        message:
+          type: string
+    User:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - username
+      properties:
+        id:
+          type: string
+        username:
+          type: string
+    LoginResult:
+      type: object
+      required:
+      - user
+      - csrf_token
+      properties:
+        user:
+          $ref: '#/components/schemas/User'
+        csrf_token:
+          type: string
+    Expected:
+      oneOf:
+      - type: object
+        additionalProperties: false
+        required:
+        - kind
+        - value
+        properties:
+          kind:
+            const: value
+          value:
+            type: string
+            maxLength: 20000
+      - type: object
+        additionalProperties: false
+        required:
+        - kind
+        - category
+        properties:
+          kind:
+            const: error
+          category:
+            enum:
+            - syntax
+            - type
+    ProgramInput:
+      type: object
+      additionalProperties: false
+      required:
+      - name
+      - source
+      properties:
+        name: &id014
+          type: string
+          minLength: 1
+          maxLength: 200
+        source: &id016
+          type: string
+          minLength: 1
+          maxLength: 20000
+        description: &id015
+          type: string
+          maxLength: 2000
+          default: ''
+    CollectionInput:
+      type: object
+      additionalProperties: false
+      required:
+      - name
+      properties:
+        name: *id014
+        description: *id015
+    CaseInput:
+      type: object
+      additionalProperties: false
+      required:
+      - name
+      - source
+      - expected
+      properties:
+        name: *id014
+        source: *id016
+        expected:
+          $ref: '#/components/schemas/Expected'
+        description: *id015
+    Case:
+      type: object
+      required:
+      - id
+      - name
+      - source
+      - expected
+      - description
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        source:
+          type: string
+        expected:
+          $ref: '#/components/schemas/Expected'
+        description:
+          type: string
+    Program:
+      type: object
+      required:
+      - id
+      - name
+      - source
+      - description
+      - created_at
+      - updated_at
+      - revision
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        source:
+          type: string
+        description:
+          type: string
+        created_at: &id017
+          type: string
+          format: date-time
+        updated_at: *id017
+        revision:
+          type: integer
+          minimum: 1
+    Collection:
+      type: object
+      required:
+      - id
+      - name
+      - description
+      - created_at
+      - updated_at
+      - revision
+      - cases
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        created_at: *id017
+        updated_at: *id017
+        revision:
+          type: integer
+          minimum: 1
+        cases:
+          type: array
+          maxItems: 200
+          items:
+            $ref: '#/components/schemas/Case'

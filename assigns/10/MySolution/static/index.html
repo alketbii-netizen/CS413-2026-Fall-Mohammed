@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LAMBDA-studio</title>
+<link rel="stylesheet" href="/studio/style.css">
+</head>
+<body>
+<div class="memory-banner" role="note">This app manages its own passwords and sessions. Saved programs/collections are stored in SQLite and survive restarts; see README for backup/restore.</div>
+<main>
+  <header class="top">
+    <h1>LAMBDA-studio</h1>
+    <div class="userbar">
+      <span>Signed in as <strong id="who">…</strong></span>
+      <button id="change-pw">Change password</button>
+      <button id="sign-out">Sign out</button>
+    </div>
+  </header>
+  <p id="error" class="error" role="alert" hidden></p>
+
+  <section class="panel">
+    <div class="side">
+      <div class="side-head"><h2>Programs</h2><button id="new-program">New</button></div>
+      <ul id="program-list" class="list"></ul>
+    </div>
+    <div class="editor">
+      <div class="row">
+        <input id="p-name" placeholder="Program name" aria-label="Program name">
+        <span id="p-dirty" class="dirty" hidden>● Unsaved changes</span>
+        <span id="p-rev" class="muted"></span>
+      </div>
+      <input id="p-desc" placeholder="Description (optional)" aria-label="Program description">
+      <textarea id="p-source" rows="10" spellcheck="false" placeholder="LAMBDA3 source" aria-label="Program source"></textarea>
+      <div id="conflict" class="conflict" role="alert" hidden>
+        <span id="conflict-msg"></span>
+        <button id="reload-server">Reload server copy</button>
+      </div>
+      <div class="row">
+        <button id="save-program" class="primary">Save</button>
+        <button id="reload-program">Reload</button>
+        <button id="delete-program">Delete</button>
+        <button id="run-program">Run with LAMBDA3</button>
+        <span id="p-status" class="muted"></span>
+      </div>
+      <pre id="p-output" class="output" aria-label="Run output"></pre>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="side">
+      <div class="side-head"><h2>Test collections</h2></div>
+      <div class="row"><input id="c-new-name" placeholder="New collection name"><button id="new-collection">Create</button></div>
+      <ul id="collection-list" class="list"></ul>
+    </div>
+    <div class="editor">
+      <div class="row">
+        <h3 id="c-title">No collection open</h3>
+        <span id="c-rev" class="muted"></span>
+        <button id="reload-collection" disabled>Reload</button>
+        <button id="run-collection" class="primary" disabled>Run collection</button>
+      </div>
+      <table class="cases">
+        <thead><tr><th>#</th><th>Name</th><th>Expected</th><th>Source</th><th></th></tr></thead>
+        <tbody id="case-rows"></tbody>
+      </table>
+      <form id="case-form" class="case-form">
+        <h3 id="case-form-title">Add case</h3>
+        <input id="k-name" placeholder="Case name" aria-label="Case name">
+        <textarea id="k-source" rows="3" spellcheck="false" placeholder="LAMBDA3 source" aria-label="Case source"></textarea>
+        <div class="row">
+          <select id="k-kind" aria-label="Expected kind">
+            <option value="value">value</option>
+            <option value="syntax">syntax error</option>
+            <option value="type">type error</option>
+          </select>
+          <input id="k-value" placeholder="Expected formatted value, e.g. 720" aria-label="Expected value">
+          <input id="k-desc" placeholder="Description (optional)" aria-label="Case description">
+        </div>
+        <div class="row">
+          <button id="k-submit" type="submit" disabled>Add case</button>
+          <button id="k-cancel" type="button" hidden>Cancel edit</button>
+        </div>
+      </form>
+      <div id="run-summary" class="summary" hidden></div>
+      <table class="results" id="results" hidden>
+        <thead><tr><th>Case</th><th>Expected</th><th>Actual</th><th>Result</th></tr></thead>
+        <tbody id="result-rows"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+<dialog id="reauth" aria-labelledby="reauth-title">
+  <form id="reauth-form" method="dialog" class="auth-form">
+    <h2 id="reauth-title">Session expired — sign in again</h2>
+    <p class="muted">Your unsaved edits are kept on this page. Sign in and the pending action is retried.</p>
+    <label>Username <input id="re-user" autocomplete="username" required></label>
+    <label>Password <input id="re-pass" type="password" autocomplete="current-password" required></label>
+    <p id="re-msg" class="error" role="alert" hidden></p>
+    <div class="row"><button id="re-submit" class="primary" type="submit">Sign in</button></div>
+  </form>
+</dialog>
+<dialog id="pwdialog" aria-labelledby="pw-title">
+  <form id="pw-form" method="dialog" class="auth-form">
+    <h2 id="pw-title">Change password</h2>
+    <label>Current password <input id="pw-cur" type="password" autocomplete="current-password" required></label>
+    <label>New password (15–256 characters) <input id="pw-new" type="password" autocomplete="new-password" required></label>
+    <p id="pw-msg" class="error" role="alert" hidden></p>
+    <div class="row"><button class="primary" type="submit">Change</button><button type="button" id="pw-cancel">Cancel</button></div>
+  </form>
+</dialog>
+<script type="module" src="/studio/studio.js"></script>
+</body>
+</html>

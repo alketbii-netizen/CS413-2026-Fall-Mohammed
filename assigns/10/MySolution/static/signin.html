@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LAMBDA-studio – Sign in</title>
+<link rel="stylesheet" href="/studio/style.css">
+</head>
+<body>
+<main class="auth-page">
+  <h1>LAMBDA-studio</h1>
+  <h2>Sign in</h2>
+  <form id="auth-form" class="auth-form" data-mode="signin">
+    <label>Username <input id="username" name="username" autocomplete="username" required maxlength="40"></label>
+    <label>Password <input id="password" name="password" type="password" autocomplete="current-password" required></label>
+    <p class="muted">Passwords need at least 15 characters (up to 256). Spaces and any characters are fine; a few random words work well. Password managers and paste are welcome.</p>
+    <button type="submit" class="primary">Sign in</button>
+    <p id="auth-msg" class="error" role="alert" hidden></p>
+    <p id="auth-ok" class="ok" role="status" hidden></p>
+  </form>
+  <p>No account? <a href="/register">Create one</a>.</p>
+  <p class="muted small">This app manages its own accounts, passwords and sessions. There is no email verification, password reset or multi-factor sign-in. Registration always shows the same message, so it never reveals whether a username is taken.</p>
+</main>
+<script type="module" src="/studio/auth-page.js"></script>
+</body>
+</html>
