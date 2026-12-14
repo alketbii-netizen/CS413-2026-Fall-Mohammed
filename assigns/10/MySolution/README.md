@@ -6,6 +6,12 @@ What it adds: application-managed accounts (Argon2id), server-side cookie sessio
 
 **Project explanation:** see [`EXPLANATION.md`](EXPLANATION.md) and the slides in `slides/`.
 
+## Presentation
+
+- Recording (13:15): `MySolution/slides/CS413-Final-Presentation.mp4`
+- Slides (PDF): `MySolution/slides/CS413-Final-Slides.pdf` (source: `slides/make_slides.py`; script: `slides/SPEAKER-NOTES.md`)
+- Project explanation report: `MySolution/EXPLANATION.md`
+
 ## Requirements
 
 - Python 3.12+ (developed with 3.13). On Windows use `py -3.13` in place of `python`.
