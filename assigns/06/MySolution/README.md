@@ -82,7 +82,7 @@ exhaustion, not as proof of nontermination.
 ## Presentation
 
 - Slides (PDF): `MySolution/slides/CS413-Midterm1-Slides.pdf` (source: `slides/make_slides.py`)
-- Recording: `MySolution/slides/CS413-Midterm1-Presentation.mp4` (18:11)
+- Recording (18:11): https://drive.google.com/file/d/1eouYzPKCTcSaMWkyuaqm8_0KshV9Mxu7/view?usp=sharing
   "anyone with the link can view"; verify it opens in a private window).
 
 ## Attribution
