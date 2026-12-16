@@ -8,7 +8,7 @@ What it adds: application-managed accounts (Argon2id), server-side cookie sessio
 
 ## Presentation
 
-- Recording (13:15): `MySolution/slides/CS413-Final-Presentation.mp4`
+- Recording (13:15): https://drive.google.com/file/d/1n7Q27Q-t-7aSiRqtURUvLkuibvGsEOCS/view?usp=sharing
 - Slides (PDF): `MySolution/slides/CS413-Final-Slides.pdf` (source: `slides/make_slides.py`; script: `slides/SPEAKER-NOTES.md`)
 - Project explanation report: `MySolution/EXPLANATION.md`
 
